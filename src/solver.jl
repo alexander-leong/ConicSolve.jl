@@ -28,7 +28,7 @@ All parameters are optional except `program` which must be specified before call
 * `device`: CPU or GPU
 * `program`: The Cone QP to solve
 * `kktsolver`: The object to represent the KKT solver used to solve the KKT system. The `kktsolve` argument will construct the appropriate KKTSolver object. \
-Possible values for kktsolve are `conjgrad`, `minres` and `qrchol`. `qrchol` is the default.
+Possible values for kktsolve are `conjgrad`, `minres`, `qrchol` and `twoqr`. `qrchol` is the default.
 * `limit_obj`: The minimum/maximum objective value the solver will terminate
 * `limit_soln`: The 2-norm difference between the current and previous estimates
 * `max_iterations`: The maximum number of iterations before the solver terminates
@@ -86,13 +86,13 @@ mutable struct Solver
                     preconditioner="ruiz",
                     limit_obj=-Inf,
                     limit_soln=0,
-                    tol_gap_abs=1e-2,
-                    tol_gap_rel=1e-2,
-                    tol_optimality=1e-2,
-                    max_iterations=200,
+                    tol_gap_abs=1e-4,
+                    tol_gap_rel=1e-4,
+                    tol_optimality=1e-4,
+                    max_iterations=100,
                     time_limit_sec=1e6,
                     η=nothing,
-                    γ::Float64=1.0,
+                    γ::Float64=0.0,
                     cb_before_iteration=nothing,
                     cb_after_iteration=nothing)
         solver = new()
@@ -134,9 +134,9 @@ mutable struct Solver
                     preconditioner="ruiz",
                     limit_obj=-Inf,
                     limit_soln=0,
-                    tol_gap_abs=1e-2,
-                    tol_gap_rel=1e-2,
-                    tol_optimality=1e-2,
+                    tol_gap_abs=1e-4,
+                    tol_gap_rel=1e-4,
+                    tol_optimality=1e-4,
                     max_iterations=200,
                     time_limit_sec=1e6,
                     η=nothing,
@@ -507,7 +507,7 @@ function check_infeasibility(solver::Solver,
         inds = [get_indices_of_constraint(program, cone) for cone in vars.cones]
         y_is_relint = [is_convex_cone(cone, A[:, inds[i]]' * y, tol) for (i, cone) in enumerate(vars.cones)]
         y_in_cone = all(y_is_relint) || true
-        println("infeas: $(y_in_cone && b' * y - tol < 0)")
+        println("infeas: $(y_in_cone && b' * y - tol < 0) with $(b' * y - tol) < 0")
         return y_in_cone && b' * y - tol < 0
     end
 end
@@ -994,7 +994,7 @@ function get_central_path(solver::Solver,
     # println(get_step_size_elapsed_time)
     @debug "Step size: " α
     @debug "η: " η
-    @debug "Centering parameter: " σ
+    # @info "Centering parameter: " σ
     
     # Combined direction, i.e. solve linear equations
     # see page 29 of coneprog.pdf for solving a KKT system with SOCP and SDP constraints

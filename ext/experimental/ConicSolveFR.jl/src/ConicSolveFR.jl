@@ -95,7 +95,7 @@ function project_to_min_face(x::Vector{Float64}, program_int::ProgramInterface, 
     if length(inds) == length(F.S)
         reduced_status = ALREADY_FEASIBLE
         @info "Constraint already feasible, nothing to reduce"
-        return nothing, nothing, false, reduced_status
+        return U, nothing, false, reduced_status
     end
 
     reduced_cone = reduce_affine_constraints(program_int, out_program_int, U, cone, length(inds))
@@ -145,8 +145,8 @@ function reduce_cone(program_int::ProgramInterface,
 
         status = get_solver_status(solver)
         log_best_iterate(solver, i)
-        if status.status_termination == ConicSolve.INFEASIBLE
-            @info "Face reduced to n = $(reduced_cone.p)"
+        if status.status_termination == ConicSolve.INFEASIBLE && i > 1
+            @info "Face reduced to n = $(reduced_cone.p) with truncation tol $(truncation_tol)"
             break
         end
 
@@ -155,14 +155,16 @@ function reduce_cone(program_int::ProgramInterface,
         end
         
         # set F = F ∩ s\\^{\perp}
-        reduced_program_int = ProgramInterface(ConicSolve.ConeQP())
-        U, reduced_cone, reduced, reduced_status = project_to_min_face(s_perp,
+        new_reduced_program_int = ProgramInterface(ConicSolve.ConeQP())
+        U, new_reduced_cone, reduced, reduced_status = project_to_min_face(s_perp,
                                                     program_int,
-                                                    reduced_program_int,
+                                                    new_reduced_program_int,
                                                     cone,
                                                     truncation_tol)
-        if !isnothing(U)
+        if !isnothing(new_reduced_cone)
             push!(Us, U)
+            reduced_program_int = new_reduced_program_int
+            reduced_cone = new_reduced_cone
         end
         if reduced == false
             @info "Nothing reduced"
@@ -183,6 +185,10 @@ function reduce_cone(program_int::ProgramInterface,
         @info "Reduced problem, i = $(i)"
         if i == cone.p
             @info "Face reduced to limit"
+            break
+        end
+        if status.status_termination == ConicSolve.INFEASIBLE
+            @info "Face reduced to n = $(reduced_cone.p)"
             break
         end
         i += 1
@@ -229,25 +235,25 @@ function reduce_cone_program(program_int::ProgramInterface,
                              cone::Cone,
                              store_iterates=false,
                              tol=1e-3,
-                             truncation_tol=1e-3)
+                             truncation_tol=1e-4)
     reduced_status = nothing
     out_program = get_subproblem(program_int, orig_solver.program, cone)
-    @info "Subproblem constructed"
+    @info "Subproblem constructed of size $(length(out_program.c))"
     
     solver = ConicSolve.Solver(out_program)
     solver.presolve_scaling_method = "ruiz"
     Us, i, reduced_cone, reduced_obj, reduced_program_int, reduced_status = reduce_cone(program_int, solver,
                                                                             cone,
                                                                             out_program.c,
+                                                                            tol,
                                                                             truncation_tol)
     if reduced_status == ALREADY_FEASIBLE
-        @info "Subproblem already feasible"
-        return nothing, reduced_status, nothing
+        @info "Subproblem feasible"
     end
     if reduced_status == WEAK_CONSTRAINT
         return nothing, reduced_status, nothing
     end
-    if isnothing(Us) || i == 1
+    if isnothing(Us)
         @info "Subproblem face reduction unsuccessful"
         reduced_status = MINIMAL_FACE_IDENTIFICATION_FAILED
         return nothing, reduced_status, nothing
@@ -255,7 +261,11 @@ function reduce_cone_program(program_int::ProgramInterface,
     @info "Subproblem reduced"
 
     # set objective of reduced problem
-    reduced_program = build_program(reduced_program_int)
+    if isnothing(reduced_program_int)
+        reduced_program = out_program
+    else
+        reduced_program = build_program(reduced_program_int)
+    end
 
     # solve the reduced problem
     cone_subproblem_solver = ConicSolve.Solver(reduced_program)
@@ -292,6 +302,7 @@ function reproject_to_original_form(Us::Vector{Matrix{Float64}}, x::Vector{Float
     reproj_x = mat(x)
     for U in Us
         reproj_x = U * reproj_x * U'
+        @info "size of reproject $(size(reproj_x))"
     end
     reproj_x = svec(reproj_x)
     return reproj_x
@@ -314,8 +325,8 @@ Returns the solutions for each subproblem and corresponding solvers used for eac
 function run_fr_solver(program,
                        solver::ConicSolve.Solver,
                        store_iterates=false,
-                       tol=1e-3,
-                       truncation_tol=1e-3)
+                       tol=1e-5,
+                       truncation_tol=1e-4)
     # perform facial reduction on solver problem
     problem = FacialReduction()
     problem.solver = solver

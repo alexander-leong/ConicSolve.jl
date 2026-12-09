@@ -21,6 +21,7 @@ include("./models/sos_sg.jl")
 include("solver.jl")
 include("MOI_wrapper/MOI_wrapper.jl")
 include("utils.jl")
+include("./frontend/json_api/validator.jl")
 
 Base.@ccallable function julia_main()::Cint
     out_filepath, in_filepath = ARGS

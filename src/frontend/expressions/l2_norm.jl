@@ -16,6 +16,7 @@ mutable struct L2Norm <: BaseExpression
     function L2Norm(cone::SecondOrderCone,
                     lhs::Matrix{Float64}=Matrix{Float64}(I, get_size(cone), get_size(cone)))
         obj = new()
+        obj.λ = 1.
         obj.constraint = ConicExpression(cone, lhs, zeros(size(lhs, 1)))
         obj.intersecting_constraint = nothing
         return obj
@@ -29,7 +30,7 @@ mutable struct L2Norm <: BaseExpression
         aux_var = SecondOrderCone(n)
         obj = L2Norm(aux_var, lhs)
         intersecting_lhs = obj.constraint.lhs
-        obj.intersecting_constraint = IntersectingConstraint(aux_var, ConicExpression(cone, intersecting_lhs, zeros(size(lhs, 1))))
+        # obj.intersecting_constraint = IntersectingConstraint(aux_var, ConicExpression(cone, intersecting_lhs, zeros(size(lhs, 1))))
         return obj
     end
 end
@@ -54,7 +55,8 @@ end
 
 function parse_obj_arg(program_int::ProgramInterface, arg::L2Norm)
     parse_arg(program_int, arg)
-    c = arg.λ * ones(get_size(arg.constraint.cone))
+    c = zeros(get_size(arg.constraint.cone))
+    c[1] = arg.λ
     set_objective(program_int.ir, arg.constraint.cone, c)
     return program_int
 end

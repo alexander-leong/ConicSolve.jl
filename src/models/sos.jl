@@ -63,6 +63,17 @@ mutable struct SOS
     end
 end
 
+function get_char_map(f::DynamicPolynomials.Polynomial)
+    vars = DynamicPolynomials.variables(f)
+    deg = DynamicPolynomials.maxdegree(f)
+    basis_full = monomials(vars, 0:deg÷2)
+    pmap2d = basis_full * basis_full'
+    char_map = get_vec_inds_map(pmap2d)
+    return char_map
+end
+
+export get_char_map
+
 mutable struct SOSPolynomial
     p::DynamicPolynomials.Polynomial
     sos::SOS
@@ -231,63 +242,80 @@ function add_polynomial_equality_constraint(sos::SOS, b, p)
 end
 
 """
-    get_vec_inds_map(A)
+    get_vec_inds_map(Q)
 
-Given a list of monomials from A, returns a dictionary from monomial to list of indices to the vectorized coefficient matrix, Q.
+Given a list of monomials from Q, returns a dictionary from monomial to list of indices to the vectorized coefficient matrix of Q.
 """
-function get_vec_inds_map(A)
+function get_vec_inds_map(Q)
     T = Tuple{Tuple{Int64, Int64}, Int64}
     d = DefaultDict{DynamicPolynomials.Monomial, Vector{T}}(Vector{T})
-    N = size(A, 1)
+    N = size(Q, 1)
     i = 1
     for n in 1:N
         for m in n:N
-            push!(d[A[m, n]], ((m, n), i))
+            v = ((m, n), i)
+            push!(d[Q[m, n]], v)
             i += 1
         end
     end
     return d
 end
 
+function get_column_index(char_map_idx_lu, term)
+    return findfirst(x->x==term, char_map_idx_lu)
+end
+
+function get_column_indices_to_zeroize(Z::Set, char_map_idx_lu, pmap2d, z, i)
+    n = size(pmap2d, 2)
+    # get indices for the row and column terms
+    for j in 1:n
+        push!(Z, get_column_index(char_map_idx_lu, pmap2d[i, j])...)
+        push!(Z, get_column_index(char_map_idx_lu, pmap2d[j, i])...)
+    end
+    return Z
+end
+
+export get_column_index
+export get_column_indices_to_zeroize
+
 """
     get_polynomial_equality_constraint_from_coefficients(p, rhs)
 
-Returns the affine constraints as a matrix required for determining if a polynomial, p is SOS.
+Returns affine constraints as a matrix required for determining if a polynomial, p is SOS.
 """
 function get_polynomial_equality_constraint_from_coefficients(sos_p::SOS, rhs=0)
     p = sos_p.p - rhs
     char_map = sos_p.sos.char_map
-    n = length(char_map)
-    A, b, ps = get_polynomial_equality_constraint_from_coefficients(p, n, char_map)
+    A, b, ps = get_polynomial_equality_constraint_from_coefficients(p, char_map)
     return A, b, sos_p.sos.n, ps
 end
 
-function get_polynomial_equality_constraint_from_coefficients(p::Polynomial, n, char_map)
+function get_polynomial_equality_constraint_from_coefficients(p::Polynomial, diag_Q::Vector, char_map::DefaultDict, n::Int)
     ps = collect(monomials(p))
     coeffs = DynamicPolynomials.coefficients(p)
-    m = length(coeffs)
+    p_tup = Dict(zip(ps, coeffs))
+    char_map_keys = collect(keys(char_map))
+    m = length(char_map_keys)
     A = zeros((m, n))
+    b = zeros(m)
     # assemble affine constraints by matching coefficients (page 62 of Blekherman, Parrilo, Thomas)
-    for (i, m) in enumerate(ps)
-        v = char_map[m]
-        for j in v
-            k, l = j[begin]
-            if k == l # coefficient on the diagonal
-                A[i, j[end]] = 1
-            else # coefficient off diagonal
-                A[i, j[end]] = 2 # two cross-terms e.g. ab + ba
-            end
+    for (i, m) in enumerate(char_map_keys)
+        is_diag = m in diag_Q
+        A[i, i] = is_diag ? 1 : 2*length(char_map[m])
+        if m in ps
+            b[i] = p_tup[m]
+        else
+            b[i] = 0
         end
     end
-    b = coeffs
     return A, b, ps
 end
 
 function get_polynomial_equality_constraint_from_coefficients(p::Polynomial, basis)
-    n = length(basis)
     pmap2d = basis * basis'
     char_map = get_vec_inds_map(pmap2d)
-    A, b, ps = get_polynomial_equality_constraint_from_coefficients(p, n, char_map)
+    n = length(char_map)
+    A, b, ps = get_polynomial_equality_constraint_from_coefficients(p, diag(pmap2d), char_map, n)
     return A, b, ps
 end
 

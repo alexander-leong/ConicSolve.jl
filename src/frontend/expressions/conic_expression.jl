@@ -252,6 +252,7 @@ function parse_obj_arg(program_int::ProgramInterface, arg::Vector{<:BaseExpressi
 end
 
 function parse_arg(program_int::ProgramInterface, arg::ConicExpression{<:Cone})
+    @info "Equality constraint added of size $(size(arg.lhs, 1)) for cone $(typeof(arg.cone)) of size $(arg.cone.p)"
     push!(program_int.ir._all_affine_constraints, arg)
     return program_int
 end
