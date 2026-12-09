@@ -59,10 +59,7 @@ export find_affine_constraints_by_cone
 export find_inequality_constraints_by_cone
 
 function get_size(program::ConeQP, ir::ConeQP_IR)
-    if isempty(ir.obj)
-        return get_size(program.vars)
-    end
-    n = sum([length(obj.c) for obj in ir.obj])
+    n = get_size(program.vars)
     return n
 end
 
@@ -101,14 +98,16 @@ function set_column_indices!(program::ConeQP, constraint::ConicExpression, v::Ma
     if maximum(constraint.inds) > size(v, 2)
         throw(DimensionMismatch("One or more constraints do not have the correct dimensions"))
     end
+    @info "Set constraint indices $(inds[constraint.inds])"
     v[:, inds[constraint.inds]] = constraint.lhs
     return v
 end
 
 function set_column_indices!(program::ConeQP, constraints::Vector{ConicExpression{<:Cone}}, V)
     for constraint in constraints
-        set_column_indices!(program, constraint, V)
+        V = set_column_indices!(program, constraint, V)
     end
+    return V
 end
 
 export set_column_indices!
@@ -130,11 +129,13 @@ function get_constraint_indices(program::ConeQP, constraints::AllConstraints, n=
 end
 
 function set_row_indices!(program::ConeQP, constraint::ConicExpression{<:Cone}, V, v_alloc, row_inds)
+    @info "Set row indices of constraint of length $(length(row_inds))"
     V[row_inds, :] = set_column_indices!(program, constraint, v_alloc)
-    set_column_indices!(program, constraint.link_constraints, V[row_inds, :])
+    V[row_inds, :] = set_column_indices!(program, constraint.link_constraints, V[row_inds, :])
 end
 
 function set_row_indices!(program::ConeQP, expression::IntersectingConstraint{<:Cone, <:Cone}, V, v_alloc, row_inds)
+    @info "Set row indices of constraint of length $(length(row_inds))"
     inds = get_indices_of_constraint(program, expression.cone)
     constraint = expression.constraint
     v_alloc[:, inds] = constraint.lhs
@@ -170,11 +171,15 @@ function get_inequality_constraint_matrix(program::ConeQP, ir::ConeQP_IR, alloca
     vars = program.vars
     # number of variables excludes additional slack variables
     n = get_size(vars)
+    @info "Number of variables excluding slack variables $(n)"
     # add slack variables from intersecting constraints
     aux_vars = program.aux_vars
     append!(vars.cones, aux_vars.cones)
     set_cones_inds(program)
     G = get_constraint_matrix(program, ir._all_inequality_constraints, [], n)
+    for i in 1:length(ir._all_inequality_constraints)
+        @info "size of inequality constraint $(i) is $(size(ir._all_inequality_constraints[i].lhs))"
+    end
     h = vcat([constraint.rhs for constraint in ir._all_inequality_constraints]...)
     return G, h
 end
@@ -275,6 +280,7 @@ Add to the program inequality constraint ``lhs * x ≤ rhs`` with respect to the
 """
 function add_inequality_constraint(ir::ConeQP_IR, cone::Cone, lhs::AbstractArray{Float64}, rhs::Union{AbstractArray{Float64}, Float64})
     constraint = ConicExpression(cone, lhs, rhs)
+    @info "Inequality constraint added of size $(size(lhs)) for cone $(typeof(cone)) of size $(cone.p)"
     push!(ir._all_inequality_constraints, constraint)
 end
 

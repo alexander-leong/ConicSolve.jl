@@ -40,25 +40,26 @@ mutable struct L1Norm <: BaseExpression
         obj = L1Norm(cone, diagm(lhs))
         return obj
     end
-    function L1Norm(cone::SecondOrderCone, lhs::VecOrMat{Float64})
+    function L1Norm(cone::SecondOrderCone, lhs::Matrix{Float64})
         n = get_size(cone)
-        aux_var = NonNegativeOrthant(n)
+        aux_var = NonNegativeOrthant(n-1)
         obj = new()
         obj.cone = cone
         obj.aux_var = aux_var
+        obj.constraints = []
         obj.intersecting_constraints = IntersectingConstraint{<:Cone}[]
         constraints = get_expressions(cone, aux_var, lhs)
         for constraint in constraints
             intersecting_lhs = constraint.lhs
-            push!(obj.intersecting_constraints, IntersectingConstraint(aux_var, ConicExpression(constraint.cone, intersecting_lhs, zeros(size(constraint.lhs, 1)))))
+            # push!(obj.intersecting_constraints, IntersectingConstraint(aux_var, ConicExpression(constraint.cone, intersecting_lhs, zeros(size(constraint.lhs, 1)))))
         end
         return obj
     end
 end
 
-function get_expressions(cone::Cone, aux_var::Cone, lhs, rhs=zeros(size(lhs, 1)))
+function get_expressions(cone::Cone, aux_var::Cone, lhs::VecOrMat{Float64}, rhs=zeros(size(lhs, 1)))
     expression_1 = ConicExpression(cone, lhs, rhs)
-    expression_2 = ConicExpression(aux_var, lhs, rhs)
+    expression_2 = ConicExpression(aux_var, -lhs, rhs)
     push!(expression_1.link_constraints, expression_2)
     expression_3 = ConicExpression(cone, -lhs, rhs)
     expression_4 = ConicExpression(aux_var, lhs, rhs)

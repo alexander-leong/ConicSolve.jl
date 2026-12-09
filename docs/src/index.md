@@ -38,6 +38,9 @@ There are two ways to construct an optimization problem in ConicSolve.jl
 2. Using the Low Level API
 
 ### Using the Declarative API
+!!! warning
+    The declarative API is not ready for use. Please construct the raw solver matrices/vectors yourself and construct the problem directly. Use option 2.
+
 The declarative API requires problems be expressed in the form
 ```math
 \begin{aligned}
@@ -130,6 +133,8 @@ julia> run_solver(solver)
 # Examples
 
 In the examples directory you will find several examples which gives an idea of how to use the API for this solver.
+!!! warning
+    Examples may contain logic/syntax errors as they are currently being rewritten against the declarative API.
 
 # How to cite
 ```bibtex

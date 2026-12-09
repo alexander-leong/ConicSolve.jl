@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/alexander-leong/ConicSolve.jl/ConicSolve.schema.json",
+  "title": "ConicSolve",
+  "description": "JSON API for running ConicSolve.jl",
+  "type": "object",
+  "properties": {
+    "program": {
+        "description": "Cone QP to solve",
+        "properties": {
+            "equalityConstraints": {
+                "description": "List of equality constraints, Ax = b",
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "description": {
+                            "description": "Describes what the equality constraint represents",
+                            "type": "string"
+                        },
+                        "lhs": {
+                            "description": "Left hand side matrix, A",
+                            "type": "array",
+                            "items": {
+                                "type": "number"
+                            }
+                        },
+                        "rhs": {
+                            "description": "Right hand side vector, b",
+                            "type": "array",
+                            "items": {
+                                "type": "number"
+                            }
+                        },
+                        "sparsity_pattern": {
+                            "description": "Sparsity pattern",
+                            "enum": ["Dense"]
+                        }
+                    }
+                }
+            },
+            "objectiveFunction": {
+                "description": "Objective function",
+                "type": "object",
+                "properties": {
+                    "affine_obj": {
+                        "description": "Coefficients of c'x",
+                        "type": "array",
+                        "items": {
+                            "type": "number"
+                        }
+                    },
+                    "quadratic_obj": {
+                        "description": "Coefficients of x'Px",
+                        "type": "array",
+                        "items": {
+                            "type": "number"
+                        }
+                    }
+                }
+            },
+            "coneVariables": {
+                "description": "List of cone variables that define x",
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "description": {
+                            "description": "Description of what the cone variable represents",
+                            "type": "string"
+                        },
+                        "type": {
+                            "description": "Type of cone",
+                            "enum": ["NonNegativeOrthant", "SecondOrderCone", "PSDCone"]
+                        },
+                        "size": {
+                            "description": "Size of variable, p",
+                            "type": "integer"
+                        }
+                    }
+                }
+            }
+        },
+        "required": ["equalityConstraints", "objectiveFunction", "coneVariables"]
+    },
+    "solverProperties": {
+        "description": "Solver parameters",
+        "type": "object",
+        "properties": {
+            "kktsolve": {
+                "description": "KKT Linear Solver",
+                "enum": ["qrchol"]
+            },
+            "preconditioner": {
+                "description": "Presolve method",
+                "enum": ["none", "ruiz"]
+            },
+            "limit_obj": {
+                "description": "Minimum objective value",
+                "type": "number"
+            },
+            "limit_soln": {
+                "description": "2-norm residual error for stopping criterion",
+                "type": "number"
+            },
+            "tol_gap_abs": {
+                "description": "The absolute gap tolerance",
+                "type": "number"
+            },
+            "tol_gap_rel": {
+                "description": "The relative gap tolerance",
+                "type": "number"
+            },
+            "tol_optimality": {
+                "description": "The absolute tolerance for satisfying the optimality conditions",
+                "type": "number"
+            },
+            "max_iterations": {
+                "description": "Maximum number of iterations for stopping criterion",
+                "type": "integer"
+            },
+            "time_limit_sec": {
+                "description": "The maximum number of seconds elapsed before the solver terminates after the current iteration",
+                "type": "integer"
+            },
+            "eta": {
+                "description": "Centrality optimization parameter",
+                "enum": ["default", "0.0", "sigma"]
+            },
+            "gamma": {
+                "description": "Mehrotra correction parameter",
+                "type": "number",
+                "minimum": 0.0,
+                "maximum": 1.0
+            }
+        }
+    },
+    "solverResults": {
+        "description": "Solver output and results",
+        "type": "object",
+        "properties": {
+            "status": {
+                "description": "Solver status",
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "gap": {
+                            "description": "duality gap",
+                            "type": "number"
+                        },
+                        "obj_dual": {
+                            "description": "dual objective value",
+                            "type": "number"
+                        },
+                        "obj_primal": {
+                            "description": "primal objective value",
+                            "type": "number"
+                        },
+                        "residual_x": {
+                            "description": "residual, r_x",
+                            "type": "number"
+                        },
+                        "residual_y": {
+                            "description": "residual, r_y",
+                            "type": "number"
+                        },
+                        "residual_z": {
+                            "description": "residual, r_z",
+                            "type": "number"
+                        },
+                        "residual_centrality": {
+                            "description": "centrality residual",
+                            "type": "number"
+                        }
+                    }
+                }
+            },
+            "solution": {
+                "description": "The solution vector, x",
+                "type": "array",
+                "items": {
+                    "type": "number"
+                }
+            },
+            "termination_status": {
+                "description": "Termination status",
+                "enum": ["ALMOST_OPTIMAL", "DUAL_INFEASIBLE", "INFEASIBLE", "ITERATION_LIMIT", "NORM_LIMIT", "NUMERICAL_ERROR", "OBJECTIVE_LIMIT", "OPTIMIZE_NOT_CALLED", "OTHER_ERROR", "OTHER_LIMIT", "OPTIMAL", "SLOW_PROGRESS", "TIME_LIMIT"]
+            }
+        }
+    }
+  }
+}
+
