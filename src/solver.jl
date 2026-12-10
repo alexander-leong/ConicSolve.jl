@@ -32,6 +32,7 @@ Possible values for kktsolve are `conjgrad`, `minres`, `qrchol` and `twoqr`. `qr
 * `limit_obj`: The minimum/maximum objective value the solver will terminate
 * `limit_soln`: The 2-norm difference between the current and previous estimates
 * `max_iterations`: The maximum number of iterations before the solver terminates
+* `min_iterations`: The minimum number of iterations to execute
 * `num_threads`: The number of threads used on the CPU to perform certain BLAS and parallelized operations
 * `preconditioner`: Scales the constraints during presolve using Ruiz `ruiz` equilibration or `none` by default.
 * `time_limit_sec`: The maximum number of seconds elapsed before the solver terminates after the current iteration
@@ -54,6 +55,7 @@ mutable struct Solver
     log_level
     logger
     max_iterations::Union{Int32, Nothing}
+    min_iterations::Union{Int32, Nothing}
     num_threads::Union{Int8, Nothing}
     obj_dual_value::Float64
     obj_primal_value::Float64
@@ -90,6 +92,7 @@ mutable struct Solver
                     tol_gap_rel=1e-4,
                     tol_optimality=1e-4,
                     max_iterations=100,
+                    min_iterations=5,
                     time_limit_sec=1e6,
                     η=nothing,
                     γ::Float64=0.0,
@@ -111,6 +114,7 @@ mutable struct Solver
         solver.limit_soln = limit_soln
         solver.logger = ConsoleLogger(stdout, Logging.Info)
         solver.max_iterations = max_iterations
+        solver.min_iterations = min_iterations
         solver.num_threads = 1
         solver.presolve_equilibration_max_iter = 100
         solver.presolve_regularization_method = "none"
@@ -138,6 +142,7 @@ mutable struct Solver
                     tol_gap_rel=1e-4,
                     tol_optimality=1e-4,
                     max_iterations=200,
+                    min_iterations=5,
                     time_limit_sec=1e6,
                     η=nothing,
                     γ::Float64=1.0,
@@ -152,6 +157,7 @@ mutable struct Solver
                     tol_gap_rel=tol_gap_rel,
                     tol_optimality=tol_optimality,
                     max_iterations=max_iterations,
+                    min_iterations=min_iterations,
                     time_limit_sec=time_limit_sec,
                     η=η,
                     γ:γ,
@@ -260,6 +266,7 @@ function run_solver(solver::Solver, is_init=false, check=false, header=true, kwa
             return result
         end
     catch err
+        @error "$(err)"
         if isa(err, LAPACKException)
             solver.status.status_termination = NUMERICAL_ERROR
         end
@@ -306,7 +313,7 @@ function optimize_main!(solver::Solver, kwargs...)
         i = solver.current_iteration
         itr_time_elapsed = @elapsed begin
         result, r, μ = update_solver_status(solver)
-        if result == true
+        if result == true && solver.current_iteration >= solver.min_iterations
             # update program with best in-memory solution
             best_idx, kkt_iterate = get_best_iterate(solver.status)
             solver.status.best_iterate = best_idx
@@ -348,6 +355,7 @@ function log_solver_parameters(solver::Solver)
         lpad("Objective limit: ", pad, " ") solver.limit_obj;
         lpad("Limit solution: ", pad, " ") solver.limit_soln;
         lpad("Max iterations: ", pad, " ") solver.max_iterations;
+        lpad("Min iterations: ", pad, " ") solver.min_iterations;
         lpad("Num constraints: ", pad, " ") get_num_constraints(solver.program);
         lpad("Num threads: ", pad, " ") solver.num_threads;
         lpad("Preferred device: ", pad, " ") solver.device;
@@ -389,13 +397,13 @@ end
 function alpha_p(program::ConeQP)
     vars = program.vars
     α_vec = map(k -> alpha_p(k), vars.cones)
-    return -α_vec[argmax(abs.(α_vec))]
+    return maximum(abs.(α_vec))
 end
 
 function alpha_d(program::ConeQP)
     vars = program.vars
     α_vec = map(k -> alpha_d(k), vars.cones)
-    return -minimum(α_vec)
+    return maximum(abs.(α_vec))
 end
 
 function initialize_solver!(solver::Solver)

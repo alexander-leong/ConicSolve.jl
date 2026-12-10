@@ -50,7 +50,7 @@ end
 function parse_arg(program_int::ProgramInterface, arg::L2Norm)
     arg.constraint.lhs *= -1
     constraint = isnothing(arg.intersecting_constraint) ? arg.constraint : arg.intersecting_constraint
-    parse_arg(program_int, constraint)
+    # parse_arg(program_int, constraint)
 end
 
 function parse_obj_arg(program_int::ProgramInterface, arg::L2Norm)
