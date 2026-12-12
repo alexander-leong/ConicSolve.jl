@@ -480,6 +480,10 @@ function initialize!(solver::Solver, is_init=false)
     else
         program.KKT_b = vcat([-program.c, program.h]...)
     end
+    if all(program.P .== 0) == false
+        F = svd(program.P)
+        program.inv_P = F.Vt' * diagm(inv.(F.S)) * F.U'
+    end
 
     if is_init
         warm_start!(solver)
@@ -609,8 +613,7 @@ function get_dual_value(qp::ConeQP,
         v = v + (-qp.b' * y)
     end
     if all(qp.P .== 0) == false
-        w = qp.inv_P * Pw
-        v = v + (-(1/2) * w' * qp.P * w)
+        v = v + (-(1/2) * Pw' * qp.P * Pw)
     end
     v += -qp.h' * qp.z
     return Pw, v

@@ -119,6 +119,10 @@
                 "description": "Maximum number of iterations for stopping criterion",
                 "type": "integer"
             },
+            "min_iterations": {
+                "description": "Minimum number of iterations",
+                "type": "integer"
+            },
             "time_limit_sec": {
                 "description": "The maximum number of seconds elapsed before the solver terminates after the current iteration",
                 "type": "integer"

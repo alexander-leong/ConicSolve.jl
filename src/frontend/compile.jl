@@ -174,7 +174,7 @@ function get_inequality_constraint_matrix(program::ConeQP, ir::ConeQP_IR, alloca
     @info "Number of variables excluding slack variables $(n)"
     # add slack variables from intersecting constraints
     aux_vars = program.aux_vars
-    append!(vars.cones, aux_vars.cones)
+    append!(vars.cones, aux_vars)
     set_cones_inds(program)
     G = get_constraint_matrix(program, ir._all_inequality_constraints, [], n)
     for i in 1:length(ir._all_inequality_constraints)
@@ -235,12 +235,14 @@ end
 export set_objective
 
 function add_slack_variable(program::ConeQP, cone::Cone, p::Int64)
-    add_variable(program, cone, p)
-    ir = program.program_ir
-    if objectid(cone) in ir.ids_implicit_cones
-        return
-    end
-    push!(ir.ids_implicit_cones, objectid(cone))
+    push!(program.aux_vars, cone)
+    vars = program.vars
+    push!(vars.is_slack, true)
+    # ir = program.program_ir
+    # if objectid(cone) in ir.ids_implicit_cones
+    #     return
+    # end
+    # push!(ir.ids_implicit_cones, objectid(cone))
 end
 
 """
@@ -320,6 +322,10 @@ function define_program(program::ConeQP, obj::ObjectiveFunction, args...)
     implicit_equality_constraints = []
     program_args = cones, implicit_equality_constraints
     out_program = program_int.cone_qp
+    vars = program.vars
+    for cone in vars.cones
+        add_default_inequality_constraint(ir, cone)
+    end
     for arg in args
         out_program = dispatch(program_int, arg, program_args...)
     end
@@ -330,10 +336,6 @@ function define_program(program::ConeQP, obj::ObjectiveFunction, args...)
     ir.num_slack_vars = get_size(program, ir.ids_implicit_cones)
     for obj_term in obj.args
         out_program = parse_obj_arg(out_program, obj_term)
-    end
-    vars = program.vars
-    for cone in vars.cones
-        add_default_inequality_constraint(ir, cone)
     end
     return out_program
 end
