@@ -52,19 +52,27 @@ mutable struct ConicVariables
     cones::Vector{Cone}
     cones_inds::Vector{Int}
     cones_p::Vector{Int}
+    is_slack::Vector{Bool}
     offset::Int
     function ConicVariables()
         obj = new()
         obj.cones = []
         obj.cones_inds = []
         obj.cones_p = []
+        obj.is_slack = []
         obj.offset = 0
         return obj
     end
 end
 
 function get_size(variables::ConicVariables)
-    return variables.cones_inds[end]
+    n = 0
+    for (i, cones_inds) in enumerate(variables.cones_inds[2:end])
+        if variables.is_slack[i] == false
+            n = cones_inds
+        end
+    end
+    return n
 end
 
 function get_inds(variables::ConicVariables, i::Int)
@@ -90,7 +98,7 @@ mutable struct ConeQP
     α::Float64
     
     vars::ConicVariables
-    aux_vars::ConicVariables
+    aux_vars::Vector{<:Cone}
 
     inds_c::UnitRange{Int64}
     inds_b::UnitRange{Int64}
@@ -149,16 +157,12 @@ mutable struct ConeQP
         cone_qp.A = A
         cone_qp.G = G
         cone_qp.P = P
-        if all(cone_qp.P .== 0) == false
-            F = svd(cone_qp.P)
-            cone_qp.inv_P = F.Vt' * diagm(inv.(F.S)) * F.U'
-        end
         cone_qp.b = b
         cone_qp.c = c
         cone_qp.h = h
         cone_qp.vars = ConicVariables()
         cone_qp.vars.cones = cones
-        cone_qp.aux_vars = ConicVariables()
+        cone_qp.aux_vars = Vector{Cone}()
         return cone_qp
     end
     
@@ -201,7 +205,7 @@ mutable struct ConeQP
         cone_qp.c = []
         cone_qp.h = []
         cone_qp.vars = ConicVariables()
-        cone_qp.aux_vars = ConicVariables()
+        cone_qp.aux_vars = Vector{Cone}()
         return cone_qp
     end
 end
@@ -232,6 +236,7 @@ function add_variable(program::ConeQP, cone::Cone, p::Int64)
         return cone
     end
     push!(vars.cones, cone)
+    push!(vars.is_slack, false)
     return cone
 end
 

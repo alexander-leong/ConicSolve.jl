@@ -9,11 +9,11 @@ using LinearAlgebra
 
 mutable struct L2Norm <: BaseExpression
     λ::Float64
-    constraint::ConicExpression{SecondOrderCone}
+    constraint::ConicExpression{NonNegativeOrthant}
 
     intersecting_constraint::Union{IntersectingConstraint{<:Cone}, Nothing}
 
-    function L2Norm(cone::SecondOrderCone,
+    function L2Norm(cone::NonNegativeOrthant,
                     lhs::Matrix{Float64}=Matrix{Float64}(I, get_size(cone), get_size(cone)))
         obj = new()
         obj.λ = 1.
@@ -21,18 +21,18 @@ mutable struct L2Norm <: BaseExpression
         obj.intersecting_constraint = nothing
         return obj
     end
-    function L2Norm(cone::SecondOrderCone, lhs::Vector{Float64})
+    function L2Norm(cone::NonNegativeOrthant, lhs::Vector{Float64})
         obj = L2Norm(cone, diagm(lhs))
         return obj
     end
-    function L2Norm(cone::NonNegativeOrthant, lhs::VecOrMat{Float64})
-        n = get_size(cone)
-        aux_var = SecondOrderCone(n)
-        obj = L2Norm(aux_var, lhs)
-        intersecting_lhs = obj.constraint.lhs
+    # function L2Norm(cone::NonNegativeOrthant, lhs::VecOrMat{Float64})
+        # n = get_size(cone)
+        # aux_var = SecondOrderCone(n)
+        # obj = L2Norm(aux_var, lhs)
+        # intersecting_lhs = obj.constraint.lhs
         # obj.intersecting_constraint = IntersectingConstraint(aux_var, ConicExpression(cone, intersecting_lhs, zeros(size(lhs, 1))))
-        return obj
-    end
+        # return obj
+    # end
 end
 
 function Base.:*(lhs::Float64, obj::L2Norm)
@@ -55,9 +55,13 @@ end
 
 function parse_obj_arg(program_int::ProgramInterface, arg::L2Norm)
     parse_arg(program_int, arg)
-    c = zeros(get_size(arg.constraint.cone))
-    c[1] = arg.λ
-    set_objective(program_int.ir, arg.constraint.cone, c)
+    n = get_size(arg.constraint.cone)
+    c = zeros(Float64, n)
+    # c[1] = arg.λ
+    # set_objective(program_int.ir, arg.constraint.cone, c)
+    P = zeros(Float64, (n, n))
+    P[2:n, 2:n] = Matrix{Float64}(I, (n-1, n-1))
+    set_objective(program_int.ir, arg.constraint.cone, P, c)
     return program_int
 end
 
