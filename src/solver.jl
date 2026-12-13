@@ -397,13 +397,13 @@ end
 function alpha_p(program::ConeQP)
     vars = program.vars
     α_vec = map(k -> alpha_p(k), vars.cones)
-    return maximum(abs.(α_vec))
+    return abs.(minimum(α_vec))
 end
 
 function alpha_d(program::ConeQP)
     vars = program.vars
     α_vec = map(k -> alpha_d(k), vars.cones)
-    return maximum(abs.(α_vec))
+    return abs.(minimum(α_vec))
 end
 
 function initialize_solver!(solver::Solver)
