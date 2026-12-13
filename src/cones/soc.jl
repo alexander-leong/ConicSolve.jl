@@ -37,19 +37,29 @@ mutable struct SecondOrderCone <: Cone
 end
 
 function alpha_p(cone::SecondOrderCone)
-    if cone.z[1] >= 0
-        α_p = norm(cone.z[2:end]) - cone.z[1]
+    α_p = 0
+    z_abs = norm(cone.z[2:end])
+    δ = -cone.z[1] - z_abs
+    if -cone.z[1] >= 0
+        if δ >= 0
+            α_p = δ
+        else
+            α_p = δ
+        end
     else
-        α_p = norm(cone.z[2:end]) + cone.z[1]
+        α_p = δ
     end
     return α_p
 end
 
 function alpha_d(cone::SecondOrderCone)
+    α_d = 0
+    z_abs = norm(cone.z[2:end])
+    δ = cone.z[1] - z_abs
     if cone.z[1] >= 0
-        α_d = norm(cone.z[2:end]) + cone.z[1]
+        α_d = δ
     else
-        α_d = norm(cone.z[2:end]) - cone.z[1]
+        α_d = δ
     end
     return α_d
 end

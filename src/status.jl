@@ -116,7 +116,7 @@ function get_best_iterate(status::SolverStatus)
     gap_weight = 1
     solution_scores = []
     for (i, _) in enumerate(status.kkt_iterate)
-        offset = length(status.kkt_iterate) - i + 1
+        offset = length(status.kkt_iterate) - i + 2
         push!(solution_scores,
         rx_weight * status.residual_x[end-offset] +
         ry_weight * status.residual_y[end-offset] +
