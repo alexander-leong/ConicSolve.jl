@@ -55,20 +55,23 @@ function getVec(values)
     return Vector{Float64}(v)
 end
 
-function getCones(json_obj)
+function getCones(json_obj, slack=false)
     cone_variables = json_obj["coneVariables"]
     cones::Vector{Cone} = []
     for value in cone_variables
         p = value["size"]
         cone_type = value["type"]
-        if cone_type == "NonNegativeOrthant"
-            push!(cones, NonNegativeOrthant(p))
-        elseif cone_type == "SecondOrderCone"
-            push!(cones, SecondOrderCone(p))
-        elseif cone_type == "PSDCone"
-            push!(cones, PSDCone(p))
-        else
-            @error "Unexpected cone type"
+        is_slack = value["is_slack"]
+        if slack == is_slack
+            if cone_type == "NonNegativeOrthant"
+                push!(cones, NonNegativeOrthant(p))
+            elseif cone_type == "SecondOrderCone"
+                push!(cones, SecondOrderCone(p))
+            elseif cone_type == "PSDCone"
+                push!(cones, PSDCone(p))
+            else
+                @error "Unexpected cone type"
+            end
         end
     end
     return cones
@@ -77,12 +80,13 @@ end
 function getConeQP(json_obj)
     program = json_obj["program"]
     equality_constraints = program["equalityConstraints"]
-    cones = getCones(program)
+    inequality_constraints = program["inequalityConstraints"]
+    cones = getCones(program, false)
     n = sum([get_size(cone_var) for cone_var in cones])
     A = getMat(equality_constraints, n)
     b = getVec(equality_constraints)
-    G = -Matrix{Float64}(I, n, n)
-    h = zeros(Float64, n)
+    G = getMat(inequality_constraints, n)
+    h = getVec(inequality_constraints)
     obj_fn = program["objectiveFunction"]
     if haskey(obj_fn, "quadratic_obj")
         P = obj_fn["quadratic_obj"]
@@ -90,6 +94,8 @@ function getConeQP(json_obj)
         P = zeros(Float64, (n, n))
     end
     c = Vector{Float64}(obj_fn["affine_obj"])
+    slack_vars = getCones(program, true)
+    append!(cones, slack_vars)
     cone_qp = ConeQP(A, G, P, b, c, h, cones)
     return cone_qp
 end

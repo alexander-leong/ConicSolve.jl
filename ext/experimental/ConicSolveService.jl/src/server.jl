@@ -39,6 +39,6 @@ HTTP.register!(router, "GET", "/solve") do req
     end
 end
 
-server = HTTP.serve!(HTTP.Handlers.logging_middleware(router), "127.0.0.1", 8080)
+server = HTTP.serve!(HTTP.Handlers.logging_middleware(router), "0.0.0.0", 8000)
 
 wait(server)

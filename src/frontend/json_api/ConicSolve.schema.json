@@ -39,6 +39,37 @@
                     }
                 }
             },
+            "inequalityConstraints": {
+                "description": "List of inequality constraints, Gx <= h",
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "description": {
+                            "description": "Describes what the inequality constraint represents",
+                            "type": "string"
+                        },
+                        "lhs": {
+                            "description": "Left hand side matrix, G",
+                            "type": "array",
+                            "items": {
+                                "type": "number"
+                            }
+                        },
+                        "rhs": {
+                            "description": "Right hand side vector, h",
+                            "type": "array",
+                            "items": {
+                                "type": "number"
+                            }
+                        },
+                        "sparsity_pattern": {
+                            "description": "Sparsity pattern",
+                            "enum": ["Dense"]
+                        }
+                    }
+                }
+            },
             "objectiveFunction": {
                 "description": "Objective function",
                 "type": "object",
@@ -68,6 +99,10 @@
                         "description": {
                             "description": "Description of what the cone variable represents",
                             "type": "string"
+                        },
+                        "is_slack": {
+                            "description": "Defines set of constraints in Gx <= h w.r.t. cone K",
+                            "type": "boolean"
                         },
                         "type": {
                             "description": "Type of cone",
