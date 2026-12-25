@@ -20,18 +20,20 @@ mutable struct SecondOrderCone <: Cone
     s
     z
     λ
+    skip_default_inequality
 
     function SecondOrderCone()
         cone_socp = new()
         return cone_socp
     end
 
-    function SecondOrderCone(p)
+    function SecondOrderCone(p, skip_default_inequality=false)
         cone_socp = SecondOrderCone()
         J = Matrix{Float64}(I, p, p)
         J[2:end, 2:end] = -J[2:end, 2:end]
         cone_socp.J = J
         cone_socp.p = p
+        cone_socp.skip_default_inequality = skip_default_inequality
         return cone_socp
     end
 end

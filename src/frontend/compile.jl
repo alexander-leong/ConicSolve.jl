@@ -64,8 +64,6 @@ function get_size(program::ConeQP, ir::ConeQP_IR)
 end
 
 function get_indices_of_constraint(program::ConeQP, cone::Cone)
-    # program = program_int.cone_qp
-    # ir = program_int.ir
     vars = program.vars
     ids_cones = [objectid(cone) for cone in vars.cones]
     k = findfirst(id -> id == objectid(cone), ids_cones)
@@ -238,11 +236,6 @@ function add_slack_variable(program::ConeQP, cone::Cone, p::Int64)
     push!(program.aux_vars, cone)
     vars = program.vars
     push!(vars.is_slack, true)
-    # ir = program.program_ir
-    # if objectid(cone) in ir.ids_implicit_cones
-    #     return
-    # end
-    # push!(ir.ids_implicit_cones, objectid(cone))
 end
 
 """
@@ -290,12 +283,6 @@ function set_inequality_constraint(constraint::ConicExpression, cone::Cone, lhs:
     add_to_affine_constraint(constraint, cone, lhs)
 end
 
-export add_affine_constraint
-export add_inequality_constraint
-
-export set_affine_constraint
-export set_inequality_constraint
-
 function parse_arg(program_int::ProgramInterface, arg::Cone)
     add_variable(program_int.cone_qp, arg, arg.p)
     return program_int
@@ -324,14 +311,12 @@ function define_program(program::ConeQP, obj::ObjectiveFunction, args...)
     out_program = program_int.cone_qp
     vars = program.vars
     for cone in vars.cones
-        add_default_inequality_constraint(ir, cone)
+        if !cone.skip_default_inequality
+            add_default_inequality_constraint(ir, cone)
+        end
     end
     for arg in args
         out_program = dispatch(program_int, arg, program_args...)
-    end
-    for arg in implicit_equality_constraints
-        # TODO
-        out_program = parse_arg(program_int, arg)
     end
     ir.num_slack_vars = get_size(program, ir.ids_implicit_cones)
     for obj_term in obj.args
@@ -379,4 +364,8 @@ function build_program(program::SymmetryReducedConeQP, allocated=false)
     return program
 end
 
+export add_affine_constraint
+export add_inequality_constraint
+export set_affine_constraint
+export set_inequality_constraint
 export build_program

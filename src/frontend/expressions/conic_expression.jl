@@ -94,6 +94,7 @@ function add_to_affine_constraint(constraint::ConicExpression, cone::Cone, lhs::
 end
 
 mutable struct ConicInequalityExpression{T<:Cone}
+    cone::Cone
     expression::ConicExpression{T}
 end
 
@@ -121,13 +122,13 @@ end
 function Base.:(<=)(expression::ConicExpression{T}, rhs::Union{AbstractArray{Float64}, Float64}) where T<:Cone
     expression.lhs *= -1
     expression.rhs = -rhs
-    expression = ConicInequalityExpression(expression)
+    expression = ConicInequalityExpression(expression.cone, expression)
     return expression
 end
 
 function Base.:(>=)(expression::ConicExpression{T}, rhs::Union{AbstractArray{Float64}, Float64}) where T<:Cone
     expression.rhs = rhs
-    expression = ConicInequalityExpression(expression)
+    expression = ConicInequalityExpression(expression.cone, expression)
     return expression
 end
 
@@ -147,20 +148,23 @@ function Base.:(==)(expression::ConicExpression{T}, rhs::Union{AbstractArray{Flo
 end
 
 function Base.:in(expression::ConicExpression{T}, cone::NonNegativeOrthant) where T<:Cone
-    expression.rhs = zeros(get_size(cone))
-    intersecting_constraint = IntersectingConstraint(cone, expression)
+    expression.rhs = zeros(Float64, get_size(cone))
+    # intersecting_constraint = IntersectingConstraint(cone, expression)
+    intersecting_constraint = ConicInequalityExpression(cone, expression)
     return intersecting_constraint
 end
 
 function Base.:in(expression::ConicExpression{T}, cone::SecondOrderCone) where T<:Cone
-    expression.rhs = zeros(get_size(cone))
-    intersecting_constraint = IntersectingConstraint(cone, expression)
+    expression.rhs = zeros(Float64, get_size(cone))
+    # intersecting_constraint = IntersectingConstraint(cone, expression)
+    intersecting_constraint = ConicInequalityExpression(cone, expression)
     return intersecting_constraint
 end
 
 function Base.:in(expression::ConicExpression{T}, cone::PSDCone) where T<:Cone
-    expression.rhs = zeros(get_size(cone))
-    intersecting_constraint = IntersectingConstraint(cone, expression)
+    expression.rhs = zeros(Float64, get_size(cone))
+    # intersecting_constraint = IntersectingConstraint(cone, expression)
+    intersecting_constraint = ConicInequalityExpression(cone, expression)
     return intersecting_constraint
 end
 
@@ -288,20 +292,18 @@ function dispatch(program_int::ProgramInterface, arg::IntersectingConstraint{<:C
     return parse_arg(program_int, arg)
 end
 
-function parse_arg(program_int::ProgramInterface, arg::ConicInequalityExpression{NonNegativeOrthant})
+function parse_arg(program_int::ProgramInterface, arg::ConicInequalityExpression{<:Cone})
     expression = arg.expression
-    cone = expression.cone
+    cone = arg.cone
     # express inequality constraint as equality constraint using slack variables
-    add_slack_variable(program_int.cone_qp, cone, cone.p)
-    push!(program_int.ir._all_affine_constraints, arg.expression)
+    if !cone.skip_default_inequality
+        add_slack_variable(program_int.cone_qp, cone, cone.p)
+    end
+    push!(program_int.ir._all_inequality_constraints, expression)
     return program_int
 end
 
 function dispatch(program_int::ProgramInterface, arg::ConicInequalityExpression, cones, equalities)
-    if !(arg.expression.cone in cones)
-        push!(cones, arg.expression.cone)
-    end
     # process equalities at the end so added slack variables can be separated out later
-    push!(equalities, arg)
-    return program_int
+    return parse_arg(program_int, arg)
 end

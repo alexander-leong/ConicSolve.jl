@@ -10,6 +10,7 @@ using CSV
 using DataFrames
 using Distributions
 using LinearAlgebra
+using SparseArrays
 using Statistics
 
 function get_expected_return(pf)
@@ -26,54 +27,55 @@ function get_inv_cdf_std_normal(p)
     return quantile.(Normal(), p)
 end
 
-function soc_constraint_to_cone_qp_form(A, b, c, d)
-    G = [b'; A]
-    h = [d; c]
-    return G, h
-end
-
-function get_problem_parameters(pf, α, β)
-    inv_Φ_β = get_inv_cdf_std_normal(β)
-    c = get_expected_return(pf)
-    d = -α
-    Σ = get_price_covariance(pf)
-    sqrt_Σ = sqrt(Σ)
-    A = sqrt_Σ / -inv_Φ_β
-    b = zeros(size(Σ)[1])
-    G, h = soc_constraint_to_cone_qp_form(A, c, b, d)
-    return G, c, h
-end
-
-function get_qp(pf, α, β)
-    G, c, h = get_problem_parameters(pf, α, β)
-    P = zeros((size(G)[2], size(G)[2]))
-    cones::Vector{Cone} = []
-    push!(cones, SecondOrderCone(size(G)[1]))
-    push!(cones, NonNegativeOrthant(size(G)[2]))
-    F = ones(1, size(G)[2])
-    g = [1.0]
-    # set the non-negative constraint in G, h
-    G = [G; -I(length(c))]
-    h = [h; zeros(length(c))]
-    # we're maximizing so -c instead of c
-    cone_qp = ConeQP(F, G, P, g, -c, h, cones)
-    return cone_qp
-end
-
 function run_example()
-    # α - level of loss (scalar, vector)
-    α = 1e3
-    # β - risks (scalar, vector)
-    β = 0.25
+    # α - level of loss
+    α = 1e0
+    # β - risks
+    β = 0.375
     # load data
-    df = CSV.read("./examples/portfolio_optimization/data/portfolio.csv", DataFrame)
+    df = CSV.read("data/portfolio.csv", DataFrame)
     pf = Matrix(df)
-    # get optimization problem
-    cone_qp = get_qp(pf, α, β)
-    # solve optimization problem
-    solver = Solver(cone_qp)
-    optimize!(solver)
+    for j in 1:length(pf[1, :])
+        pf[:, j] = pf[:, j] ./ pf[1, j]
+    end
+    
+    inv_Φ_β = get_inv_cdf_std_normal(β)
+    @assert inv_Φ_β <= 0.
+    c = get_expected_return(pf)
+    println(c)
+    Σ = get_price_covariance(pf)
+    sqrt_Σ = collect(cholesky(Σ).L)
+    A = sqrt_Σ * inv_Φ_β
+    I_c = Matrix{Float64}(I, (size(A, 2)+1, size(A, 2)+1))
+
+    program = ConeQP()
+
+    x1 = add_variable(program, SecondOrderCone(size(A, 1)+1), size(A, 1)+1, true)
+    
+    G = [c'; A]
+    G = [zeros(Float64, size(A, 1)+1) G]
+    G[1, 1] = 1.
+    
+    program = define_program(program,
+                minimize(-[0., c...] * x1),
+                [0., ones(1, size(A)[2])...] * x1 == [1.0],
+                -G * x1 >= [-α; zeros(Float64, size(Σ, 1))],
+                -I_c * x1 ∈ NonNegativeOrthant(size(A, 2)+1))
+    program = build_program(program)
+
+    # matrix sparsity for debugging
+    show(stdout, "text/plain", sparse(program.A))
+    show(stdout, "text/plain", sparse(program.G))
+    show(stdout, "text/plain", sparse(program.P))
+    
+    solver = Solver(program)
+    solver.max_iterations = 10
+    solver.min_iterations = 5
+    solver.η = nothing
+    solver.γ = 0.0
+    run_solver(solver, false, false, false)
     x = get_solution(solver)
+    return x, program
 end
 
 run_example()

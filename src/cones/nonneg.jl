@@ -17,15 +17,17 @@ mutable struct NonNegativeOrthant <: Cone
     s
     z
     λ
+    skip_default_inequality
 
     function NonNegativeOrthant()
         cone_nonneg = new()
         return cone_nonneg
     end
 
-    function NonNegativeOrthant(p)
+    function NonNegativeOrthant(p, skip_default_inequality=false)
         cone_nonneg = NonNegativeOrthant()
         cone_nonneg.p = p
+        cone_nonneg.skip_default_inequality = skip_default_inequality
         return cone_nonneg
     end
 end

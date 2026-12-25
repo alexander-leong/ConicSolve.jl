@@ -10,31 +10,32 @@ using LinearAlgebra
 mutable struct L1Norm <: BaseExpression
     λ::Float64
     cone::Cone
-    aux_vars::Vector{Cone}
+    slack_vars::Vector{Cone}
     constraints::Vector{ConicExpression{<:Cone}}
 
     intersecting_constraints::Vector{IntersectingConstraint{<:Cone}}
+    ignore_slack::Bool
     
-    function L1Norm(cone::NonNegativeOrthant)
+    function L1Norm(cone::T, ignore_slack=false) where T<:Cone
         p = get_size(cone)
-        obj = L1Norm(cone, Matrix{Float64}(I, p, p))
+        obj = L1Norm(cone, Matrix{Float64}(I, p, p), ignore_slack)
         return obj
     end
     
-    function L1Norm(cone::NonNegativeOrthant, lhs::Matrix{Float64})
-        p = get_size(cone)
+    function L1Norm(cone::T, lhs::Matrix{Float64}, ignore_slack=false) where T<:Cone
+        p = size(lhs, 1)
         obj = new()
         obj.cone = cone
 
-        obj.aux_vars = Vector{<:Cone}[]
-        push!(obj.aux_vars, cone)
-        push!(obj.aux_vars, NonNegativeOrthant(p-2))
-        obj.constraints = []
-        obj.intersecting_constraints = IntersectingConstraint{<:Cone}[]
-        constraints = get_expressions(cone, lhs)
-        for constraint in constraints
-            push!(obj.constraints, constraint)
+        obj.slack_vars = Vector{<:Cone}[]
+        if !ignore_slack
+            push!(obj.slack_vars, NonNegativeOrthant(p))
+            push!(obj.slack_vars, NonNegativeOrthant(p))
+            obj.constraints = get_expressions(cone, lhs)
+        else
+            obj.constraints = []
         end
+        obj.intersecting_constraints = IntersectingConstraint{<:Cone}[]
         return obj
     end
 end
@@ -58,13 +59,13 @@ function Base.:-(obj::L1Norm)
     obj.λ = -1.
 end
 
-function l1(lhs::VecOrMat{Float64}, cone::Cone)
-    return L1Norm(cone, lhs)
+function l1(lhs::VecOrMat{Float64}, cone::Cone, ignore_slack=false)
+    return L1Norm(cone, lhs, ignore_slack)
 end
 
 function parse_arg(program_int::ProgramInterface, arg::L1Norm)
     constraints = arg.constraints
-    @info "Handling $(length(constraints)) l1 constraints"
+    @info "Handling l1 constraint"
     for expression in constraints
         inequality_expression = IntersectingConstraint(arg.cone, expression)
         parse_arg(program_int, inequality_expression)
@@ -72,14 +73,15 @@ function parse_arg(program_int::ProgramInterface, arg::L1Norm)
 end
 
 function parse_obj_arg(program_int::ProgramInterface, arg::L1Norm)
-    p = size(arg.constraints[2].lhs, 1)
-    cone = NonNegativeOrthant(p)
-    add_slack_variable(program_int.cone_qp, cone, cone.p)
-    add_slack_variable(program_int.cone_qp, arg.aux_vars[2], size(arg.constraints[2].lhs, 1))
-    parse_arg(program_int, arg)
-    c = arg.λ * ones(get_size(arg.aux_vars[1]))
-    c[1:2] .= 0.
-    set_objective(program_int, arg.aux_vars[1], c)
+    if length(arg.constraints) > 0
+        p = size(arg.constraints[2].lhs, 1)
+        cone = NonNegativeOrthant(p)
+        add_slack_variable(program_int.cone_qp, cone, cone.p)
+        add_slack_variable(program_int.cone_qp, arg.slack_vars[2], size(arg.constraints[2].lhs, 1))
+        parse_arg(program_int, arg)
+    end
+    c = arg.λ * ones(get_size(arg.cone))
+    set_objective(program_int, arg.cone, c)
     return program_int
 end
 

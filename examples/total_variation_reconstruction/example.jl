@@ -16,7 +16,7 @@ function run_example()
     n = length(sig)
     noise = rand(0:0.1:1, n)
     b = sig .+ noise # raw signal
-    λ = 1. # l1 smoothing parameter
+    λ = 0.5 # l1 smoothing parameter
     
     # construct 1-d finite difference matrix
     D = zeros(Float64, (n-1, n+1))
@@ -27,7 +27,7 @@ function run_example()
 
     program = ConeQP()
 
-    x_diff_l2 = add_variable(program, SecondOrderCone(n+1), n+1) # for l2 term x_diff_l2 = x_est + x_cor
+    x_diff_l2 = add_variable(program, SecondOrderCone(n+1), n+1) # for l2 term x_diff_l2 = x_est - x_cor
     x_est = add_variable(program, NonNegativeOrthant(n+1), n+1)
 
     I_n = Matrix{Float64}(I, n, n+1)
@@ -46,7 +46,7 @@ function run_example()
     solver = Solver(program)
     solver.max_iterations = 10
     solver.min_iterations = 5
-    solver.η = 0.0
+    solver.η = nothing
     solver.γ = 1.0
     run_solver(solver, false, false, false)
     x = get_solution(solver)

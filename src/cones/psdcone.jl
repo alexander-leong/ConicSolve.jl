@@ -19,6 +19,7 @@ mutable struct PSDCone <: Cone
     s
     z
     λ
+    skip_default_inequality
     _svd
 
     function PSDCone()
@@ -30,9 +31,10 @@ mutable struct PSDCone <: Cone
         return cone_psd
     end
 
-    function PSDCone(p)
+    function PSDCone(p, skip_default_inequality=false)
         cone_psd = PSDCone()
         cone_psd.p = p
+        cone_psd.skip_default_inequality = skip_default_inequality
         return cone_psd
     end
 end

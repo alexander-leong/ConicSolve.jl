@@ -229,9 +229,10 @@ end
 
 Add cone variable of size p to given program
 """
-function add_variable(program::ConeQP, cone::Cone, p::Int64)
+function add_variable(program::ConeQP, cone::Cone, p::Int64, skip_default_inequality=false)
     vars = program.vars
     cone.p = p
+    cone.skip_default_inequality = skip_default_inequality
     if objectid(cone) in vars.cones
         return cone
     end
