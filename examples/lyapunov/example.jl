@@ -30,6 +30,7 @@ x = add_variable(program, PSDCone(n), n)
 
 program = define_program(program,
             minimize(c * x),
+            ones(length(basis)) * x == [1.],
             G * x >= h)
 program = build_program(program)
 
