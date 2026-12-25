@@ -28,12 +28,6 @@ mutable struct L2Norm <: BaseExpression
     end
 end
 
-# function get_expressions(cone::Cone, lhs::VecOrMat{Float64}, rhs=zeros(size(lhs, 1)))
-#     expression_1 = ConicExpression(cone, -lhs, rhs)
-#     expression_4 = ConicExpression(cone, lhs, rhs)
-#     return [expression_1, expression_4]
-# end
-
 function Base.:*(lhs::Float64, obj::L2Norm)
     obj.λ = lhs
 end
@@ -47,9 +41,6 @@ function l2(lhs::VecOrMat{Float64}, cone::Cone)
 end
 
 function parse_arg(program_int::ProgramInterface, arg::L2Norm)
-    expression = arg.constraint
-    cone = expression.cone
-    n = get_size(cone)
     @info "Handling l2 constraint"
 end
 
