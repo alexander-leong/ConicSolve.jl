@@ -79,6 +79,16 @@ function get_inds(variables::ConicVariables, i::Int)
     return variables.cones_inds[i]+1:variables.cones_inds[i+1]
 end
 
+function get_inds(variables::ConicVariables, cone::Cone)
+    i = findfirst(v -> objectid(cone) == objectid(v), variables.cones)
+    if isnothing(i)
+        @warn "Variable not found"
+    end
+    return get_inds(variables, i)
+end
+
+export get_inds
+
 """
     ConeQP
 

@@ -115,18 +115,18 @@ function get_best_iterate(status::SolverStatus)
     rz_weight = 1
     gap_weight = 1
     solution_scores = []
-    for (i, _) in enumerate(status.kkt_iterate)
-        offset = length(status.kkt_iterate) - i + 2
-        push!(solution_scores,
-        rx_weight * status.residual_x[end-offset] +
-        ry_weight * status.residual_y[end-offset] +
-        rz_weight * status.residual_z[end-offset] +
-        gap_weight * status.duality_gap[end-offset])
-    end
-    best_idx = argmin(solution_scores)
-    i = status.current_iteration - best_idx
-    @info "The primal/dual variables correspond to iterate $(best_idx)"
-    return i, status.kkt_iterate[best_idx]
+    # for (i, _) in enumerate(status.kkt_iterate)
+    #     offset = length(status.kkt_iterate) - i + 2
+    #     push!(solution_scores,
+    #     rx_weight * status.residual_x[end-offset] +
+    #     ry_weight * status.residual_y[end-offset] +
+    #     rz_weight * status.residual_z[end-offset] +
+    #     gap_weight * status.duality_gap[end-offset])
+    # end
+    # best_idx = argmin(solution_scores)
+    # i = status.current_iteration - best_idx
+    # @info "The primal/dual variables correspond to iterate $(best_idx)"
+    return 0, nothing
 end
 
 function print_table(data, header=false, n=100, pad=15)

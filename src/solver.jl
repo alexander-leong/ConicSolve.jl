@@ -315,12 +315,12 @@ function optimize_main!(solver::Solver, kwargs...)
         result, r, μ = update_solver_status(solver)
         if result == true && solver.current_iteration >= solver.min_iterations
             # update program with best in-memory solution
-            best_idx, kkt_iterate = get_best_iterate(solver.status)
-            solver.status.best_iterate = best_idx
-            program = solver.program
-            program.KKT_x = kkt_iterate.KKT_x
-            program.s = kkt_iterate.s
-            program.z = kkt_iterate.z
+            # best_idx, kkt_iterate = get_best_iterate(solver.status)
+            # solver.status.best_iterate = best_idx
+            # program = solver.program
+            # program.KKT_x = kkt_iterate.KKT_x
+            # program.s = kkt_iterate.s
+            # program.z = kkt_iterate.z
             @info "Terminating optimization loop"
             break
         end
@@ -348,6 +348,8 @@ function optimize_main!(solver::Solver, kwargs...)
     end
     return solver.status
 end
+
+export optimize_main!
 
 function log_solver_parameters(solver::Solver)
     pad = 32
@@ -408,25 +410,24 @@ end
 
 function initialize_solver!(solver::Solver)
     program = solver.program
-    vars = program.vars
+    
+    @info "Solving for primal dual starting points"
+    b_z = @view program.KKT_b[program.inds_h]
+    inv_W_b_z = -b_z
     G = @view program.G[:, :]
-    program.s = zeros((size(G)[1]))
-    program.z = zeros((size(G)[1]))
+    x_hat = qp_solve(solver, G, inv_W_b_z, qr_chol_solve)
+    pre_init(solver, x_hat)
+    return 0
+end
+
+function pre_init(solver::Solver, x_hat::Vector{Float64})
+    program = solver.program
+    vars = program.vars
     e = []
     for (_, cone) in enumerate(vars.cones)
         e = vcat(e, get_e(cone))
     end
-
-    @info "Solving for primal dual starting points"
-    b_z = @view program.KKT_b[program.inds_h]
-    inv_W_b_z = -b_z
-    kkt_1_1 = G' * G
-    if !isnothing(program.P)
-        kkt_1_1 = program.P + kkt_1_1
-    end
-    kktsystem = program.kktsystem
-    kktsystem.kkt_1_1 = kkt_1_1
-    x_hat = qp_solve(solver, G, inv_W_b_z, qr_chol_solve)
+    G = @view program.G[:, :]
     x_inds = 1:size(G)[2]
     program.z = -(program.h - G*x_hat[x_inds])
     z_hat = program.z
@@ -444,14 +445,24 @@ function initialize_solver!(solver::Solver)
     x_hat[program.inds_h] = program.z
     program.KKT_x = x_hat
     update_cones(program)
-    
-    return 0
 end
 
-function warm_start!(solver::Solver)
+function warm_start!(solver::Solver, x_hat::Vector{Float64})
     program = solver.program
-    update_cones(program)
+    b_z = @view program.KKT_b[program.inds_h]
+    inv_W_b_z = -b_z
+    G = @view program.G[:, :]
+    x_hat = qp_solve(solver, G, inv_W_b_z, qr_chol_solve)
+    pre_init(solver, x_hat)
+    # z = program.z
+    # x_inds = 1:size(program.G)[2]
+    # x = x_hat[x_inds]
+    # y = program.A' \ (-program.c - program.P * x - program.G' * z)
+    # program.KKT_x[program.inds_b] = y
+    @info "Warm start triggered"
 end
+
+export warm_start!
 
 function initialize!(solver::Solver, is_init=false)
     solver.status.status_termination = INFEASIBLE
@@ -484,6 +495,17 @@ function initialize!(solver::Solver, is_init=false)
         F = svd(program.P)
         program.inv_P = F.Vt' * diagm(inv.(F.S)) * F.U'
     end
+    # program = solver.program
+    G = @view program.G[:, :]
+    program.s = zeros((size(G)[1]))
+    program.z = zeros((size(G)[1]))
+    
+    kkt_1_1 = G' * G
+    if !isnothing(program.P)
+        kkt_1_1 = program.P + kkt_1_1
+    end
+    kktsystem = program.kktsystem
+    kktsystem.kkt_1_1 = kkt_1_1
 
     if is_init
         warm_start!(solver)
