@@ -54,7 +54,24 @@
     </style>
   </head>
 <body class="layout--splash">
-{{ insert masthead.html }}
+<div class="masthead">
+  <div class="masthead__inner-wrap">
+    <div class="masthead__menu">
+      <nav style="border:1.5px solid #374151;border-radius:16px;" id="site-nav" class="greedy-nav">
+        <a class="site-title" href="/"></a>
+        <ul class="visible-links">
+          <li class="masthead__menu-item"><a href="https://github.com/alexander-leong/ConicSolve.jl" rel="nofollow noopener noreferrer"><i class="fab fa-fw fa-github" aria-hidden="true"></i> GitHub</a></li>
+          <li class="masthead__menu-item"><a href="https://alexander-leong.github.io/ConicSolve.jl/dev/docs.html">Docs</a></li>
+        </ul>
+        <button class="greedy-nav__toggle hidden" type="button">
+          <span class="visually-hidden">Toggle menu</span>
+          <div class="navicon"></div>
+        </button>
+        <ul class="hidden-links hidden"></ul>
+      </nav>
+    </div>
+  </div>
+</div>
 
 <div class="initial-content">
   <div class="page__hero--overlay"
