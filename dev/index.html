@@ -14,7 +14,7 @@
       document.documentElement.className = document.documentElement.className.replace(/\bno-js\b/g, '') + ' js ';
     </script>
     <!-- For all browsers -->
-    <link rel="stylesheet" href="https://alexander-leong.github.io/ConicSolve.jl/dev/minimal-mistakes.css">
+    <link rel="stylesheet" href="/css/minimal-mistakes.css">
     <!--[if IE ]>
       <style>
         /* old IE unsupported flexbox fixes */
@@ -32,27 +32,29 @@
     <!-- start custom head snippets -->
     <!-- insert favicons. use https://realfavicongenerator.net/ -->
     <!-- end custom head snippets -->
+    <style>
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#e5e7eb;color:#1f2937}
+    .wrap{max-width:1100px;margin:0 auto;padding:28px}
+    .title{font-size:34px;font-weight:800;color:#333333}
+    .sub{color:#4b5563;margin:6px 0 22px}
+    .grid{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:16px;align-items:stretch}
+    .col{display:flex;flex-direction:column;gap:12px}
+    .label{font-size:12px;letter-spacing:.12em;font-weight:800;color:#000000;text-transform:uppercase}
+    .box{background:#f9fafb;border:1.5px solid #374151;border-radius:16px;padding:16px;text-align:center;box-shadow:5px 5px 0 #d1d5db}
+    .box b{display:block;font-size:18px}
+    .box span{display:block;color:#6b7280;font-size:14px;margin-top:4px}
+    .core{background:#333333;color:white;border-color:#7a2d20;display:flex;flex-direction:column;justify-content:center;min-height:100%}
+    .core span{color:#f3ddd6}
+    .highlight{background:#fff1f0;border:3px solid #b42318;box-shadow:6px 6px 0 #e5b4ae}
+    .badge{display:inline-block;background:#b42318;color:white;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;margin-bottom:8px}
+    .arrow{text-align:center;color:#7a2d20;font-weight:800;font-size:24px;margin:14px 0}
+    .foot{background:#111827;color:#f9fafb;border-radius:16px;padding:16px;text-align:center}
+    @media(max-width:760px){.grid{grid-template-columns:1fr}.core{min-height:auto}}
+    </style>
   </head>
 <body class="layout--splash">
-<div class="masthead">
-  <div class="masthead__inner-wrap">
-    <div class="masthead__menu">
-      <nav id="site-nav" class="greedy-nav">
-        <a class="site-title" href="/"></a>
-        <ul class="visible-links">
-          <li class="masthead__menu-item"><a href="https://github.com/alexander-leong/ConicSolve.jl" rel="nofollow noopener noreferrer"><i class="fab fa-fw fa-github" aria-hidden="true"></i> GitHub</a></li>
-          <li class="masthead__menu-item"><a href="https://alexander-leong.github.io/ConicSolve.jl/dev/doc.html">Docs</a></li>
-        </ul>
-        <button class="greedy-nav__toggle hidden" type="button">
-          <span class="visually-hidden">Toggle menu</span>
-          <div class="navicon"></div>
-        </button>
-        <ul class="hidden-links hidden"></ul>
-      </nav>
-    </div>
-  </div>
-</div>
-
+{{ insert masthead.html }}
 
 <div class="initial-content">
   <div class="page__hero--overlay"
@@ -117,6 +119,7 @@
               <h2 class="archive__item-title">Agentic ready</h2>
               <div class="archive__item-excerpt">
                 <p>Exposes a JSON API so both you and your agent can understand what and how to solve.</p>
+                <a style="background-color:#7a2d20; color:white" class="btn" href="https://github.com/alexander-leong/Residuals.jl/MainSite/__site/index.html">Residuals.jl - Coming Soon</a>
               </div>
             </div>
           </div>
@@ -151,6 +154,35 @@
           </div>
         </div>
       </section>
+<title>ConicSolve.jl Architecture</title>
+<body>
+<main class="wrap">
+<div class="title">ConicSolve.jl architecture</div>
+<div class="sub">Spider core · APIs in · extensions out · residuals visible</div>
+<div class="grid">
+<section class="col">
+<div class="label">Interfaces in</div>
+<div class="box"><b>Native frontend</b><span>mutable · in-place · real-time</span></div>
+<div class="box highlight"><span class="badge">PROPOSED</span><b>JuMP / MOI</b><span>modelling-layer door</span></div>
+<div class="box"><b>JSON / HTTP</b><span>service interface</span></div>
+<div class="box highlight"><span class="badge">PROPOSED</span><b>Residuals.jl</b><span>intent · lint · verify</span></div>
+</section>
+<section class="col">
+<div class="label">Core</div>
+<div class="box core"><b>ConicSolve core</b><span>symmetric self-dual IPM</span><span>Jordan algebra</span><span>orthant · SOC · PSD</span><span>NT scaling · residuals · gap</span></div>
+</section>
+<section class="col">
+<div class="label">Extensions out</div>
+<div class="box highlight"><span class="badge">PROPOSED</span><b>ConicSolveADMM.jl</b><span>prox operators · consensus</span><span>interior-aware handoff</span><span>centrality repair</span></div>
+<div class="box"><b>Face reduction</b><span>exact structure · symmetry</span></div>
+<div class="box"><b>CUDA</b><span>KKT tiling · batched blocks</span></div>
+<div class="box"><b>Examples / corpus</b><span>SOS · Lyapunov · portfolio · TV</span></div>
+</section>
+</div>
+<div class="arrow">↓</div>
+<div class="foot"><b>Evidence loop</b> · residual trajectory · duality gap · cone membership · accept / repair decision</div>
+</main>
+</body>
       <section class="page__content" itemprop="text">
         <div class="feature__wrapper">
           <h2>Example Application: Quantum Control Sum of Squares</h2>
@@ -166,40 +198,4 @@
       </section>
     </article>
 
-    <!-- CONTENT ENDS HERE -->
-
-      </div> <!-- closure of main -->
-    </div>   <!-- closure of class initial--content -->
-
-    <div class="page__footer">
-      <footer>
-        <!-- start custom footer snippets -->
-        <!-- end custom footer snippets -->
-        <div class="page__footer-follow">
-          <ul class="social-icons">
-          </ul>
-        </div>
-        <div class="page__footer-copyright">&copy; Alexander Leong. Powered by <a href="https://github.com/JuliaDocs/Franklin.jl">Franklin</a> &amp; <a href="https://mademistakes.com/work/minimal-mistakes-jekyll-theme/" rel="nofollow">Minimal Mistakes</a>.</div>
-      </footer>
-    </div>
-
-    <script src="https://alexander-leong.github.io/ConicSolve.jl/dev/main.min.js"></script>
-    <script defer src="https://use.fontawesome.com/releases/v5.8.2/js/all.js" integrity="sha384-DJ25uNYET2XCl5ZF++U8eNxPWqcKohUUBUpKGlNLMchM7q4Wjg2CUpjHLaL8yYPH" crossorigin="anonymous"></script>
-
-    
-    
-  <!-- browser-reload script, automatically added by the LiveServer.jl -->
-<script>
-var ws_liveserver_M3sp9 = new WebSocket(
-        (location.protocol=="https:" ? "wss:" : "ws:") + "//" + location.host + location.pathname
-    );
-ws_liveserver_M3sp9.onmessage = function(msg) {
-    if (msg.data === "update") {
-        ws_liveserver_M3sp9.close();
-        location.reload();
-    };
-};
-</script>
-</body>
-</html>
-
+    {{ insert foot.html }}
